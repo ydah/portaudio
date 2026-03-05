@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+module PortAudio
+  module C
+    module Constants
+      PA_NO_DEVICE = -1
+      PA_USE_HOST_API_SPECIFIC_DEVICE_SPECIFICATION = -2
+
+      PA_FLOAT32 = 0x00000001
+      PA_INT32 = 0x00000002
+      PA_INT24 = 0x00000004
+      PA_INT16 = 0x00000008
+      PA_INT8 = 0x00000010
+      PA_UINT8 = 0x00000020
+      PA_CUSTOM_FORMAT = 0x00010000
+      PA_NON_INTERLEAVED = 0x80000000
+
+      PA_NO_FLAG = 0
+      PA_CLIP_OFF = 0x00000001
+      PA_DITHER_OFF = 0x00000002
+      PA_NEVER_DROP_INPUT = 0x00000004
+      PA_PRIME_OUTPUT_BUFFERS_USING_STREAM_CALLBACK = 0x00000008
+      PA_PLATFORM_SPECIFIC_FLAGS = 0xFFFF0000
+
+      PA_INPUT_UNDERFLOW = 0x00000001
+      PA_INPUT_OVERFLOW = 0x00000002
+      PA_OUTPUT_UNDERFLOW = 0x00000004
+      PA_OUTPUT_OVERFLOW = 0x00000008
+      PA_PRIMING_OUTPUT = 0x00000010
+
+      PA_FORMAT_IS_SUPPORTED = 0
+      PA_FRAMES_PER_BUFFER_UNSPECIFIED = 0
+
+      SAMPLE_SIZE = {
+        PA_FLOAT32 => 4,
+        PA_INT32 => 4,
+        PA_INT24 => 3,
+        PA_INT16 => 2,
+        PA_INT8 => 1,
+        PA_UINT8 => 1
+      }.freeze
+
+      SYMBOL_TO_SAMPLE_FORMAT = {
+        float32: PA_FLOAT32,
+        int32: PA_INT32,
+        int24: PA_INT24,
+        int16: PA_INT16,
+        int8: PA_INT8,
+        uint8: PA_UINT8
+      }.freeze
+    end
+  end
+end
