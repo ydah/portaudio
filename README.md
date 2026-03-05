@@ -1,39 +1,134 @@
-# Portaudio
+# portaudio
 
-TODO: Delete this and the text below, and describe your gem
+`portaudio` is a Ruby FFI binding for PortAudio V19.
 
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/portaudio`. To experiment with that code, run `bin/console` for an interactive prompt.
+It provides:
+
+- Low-level C API mapping under `PortAudio::C`
+- High-level Ruby wrappers for devices, host APIs, callback streams, and blocking streams
+- Error mapping from PortAudio error codes to Ruby exceptions
+
+## Requirements
+
+- Ruby `>= 3.1`
+- `ffi >= 1.15`
+- PortAudio shared library available on the system
+
+### Install PortAudio runtime/development files
+
+- macOS: `brew install portaudio`
+- Ubuntu/Debian: `sudo apt-get install -y libportaudio2 portaudio19-dev`
+- Windows (Chocolatey): `choco install portaudio`
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
-
-Install the gem and add to the application's Gemfile by executing:
-
 ```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+bundle add portaudio
 ```
 
-If bundler is not being used to manage dependencies, install the gem by executing:
+or:
 
 ```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+gem install portaudio
 ```
 
-## Usage
+## Optional library path override
 
-TODO: Write usage instructions here
+If PortAudio is installed in a custom location, set:
+
+```ruby
+PortAudio::Configuration.library_path = "/custom/path/libportaudio.so"
+```
+
+Set this before the first PortAudio API call.
+
+## Basic usage
+
+### Initialize and terminate safely
+
+```ruby
+PortAudio.with_portaudio do
+  puts "Initialized"
+end
+```
+
+### List devices
+
+```ruby
+PortAudio.with_portaudio do
+  PortAudio::Device.all.each do |device|
+    puts "#{device.index}: #{device.name} in=#{device.max_input_channels} out=#{device.max_output_channels}"
+  end
+end
+```
+
+### Blocking output stream
+
+```ruby
+PortAudio.with_portaudio do
+  output = PortAudio::Device.default_output
+
+  stream = PortAudio::BlockingStream.new(
+    output: { device: output.index, channels: 1, format: :float32 },
+    sample_rate: output.default_sample_rate,
+    frames_per_buffer: 256
+  )
+
+  stream.start
+  samples = Array.new(256, 0.0)
+  100.times { stream.write(samples) }
+  stream.stop
+  stream.close
+end
+```
+
+### Callback stream
+
+```ruby
+PortAudio.with_portaudio do
+  output = PortAudio::Device.default_output
+
+  stream = PortAudio::Stream.new(
+    output: { device: output.index, channels: 1, format: :float32 },
+    sample_rate: output.default_sample_rate,
+    frames_per_buffer: 128
+  ) do |_in_ptr, out_ptr, frame_count, _time_info, _status, _user_data|
+    out_ptr.put_array_of_float(0, Array.new(frame_count, 0.0))
+    :paContinue
+  end
+
+  stream.start
+  PortAudio::C::Functions.Pa_Sleep(200)
+  stream.stop
+  stream.close
+end
+```
+
+## Error handling
+
+All negative `PaError` codes are mapped to exceptions:
+
+- `PortAudio::InvalidDeviceError`
+- `PortAudio::FormatNotSupportedError`
+- `PortAudio::HostApiError`
+- `PortAudio::StreamError` subclasses
+
+Use `PortAudio.check_error!(code)` if you call low-level APIs directly.
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+```bash
+bundle install
+bundle exec rspec
+bundle exec rake
+```
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+Integration specs are opt-in:
 
-## Contributing
-
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/portaudio.
+```bash
+PORTAUDIO_RUN_INTEGRATION=1 bundle exec rspec spec/integration
+```
 
 ## License
 
-The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+MIT
