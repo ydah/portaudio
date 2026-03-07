@@ -5,6 +5,8 @@ on:
   pull_request:
 jobs:
   test:
+    env:
+      PORTAUDIO_RUN_INTEGRATION: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -37,8 +39,31 @@ jobs:
       - name: Install PortAudio (macOS)
         if: runner.os == 'macOS'
         run: brew install portaudio
+      - name: Set up MSYS2 (Windows)
+        if: runner.os == 'Windows'
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          update: true
       - name: Install PortAudio (Windows)
         if: runner.os == 'Windows'
-        run: choco install portaudio -y
-      - name: Run unit tests
-        run: bundle exec rspec --exclude-pattern spec/integration/**
+        shell: pwsh
+        run: |
+          $rubyPlatform = ruby -e "print RUBY_PLATFORM"
+
+          if ($rubyPlatform -match "ucrt") {
+            $package = "mingw-w64-ucrt-x86_64-portaudio"
+            $binDir = "ucrt64\\bin"
+          } elseif ($rubyPlatform -match "mingw") {
+            $package = "mingw-w64-x86_64-portaudio"
+            $binDir = "mingw64\\bin"
+          } else {
+            throw "Unsupported Ruby platform for Windows PortAudio install: $rubyPlatform"
+          }
+
+          msys2 -c "pacman --noconfirm -S --needed $package"
+
+          $msysRoot = "${{ steps.msys2.outputs.msys2-location }}"
+          (Join-Path $msysRoot $binDir) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Run test suite
+        run: bundle exec rspec

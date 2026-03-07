@@ -17,7 +17,7 @@ module PortAudio
         when /linux/i
           ["libportaudio.so", "libportaudio.so.2"]
         when /mingw|mswin/i
-          ["portaudio.dll", "libportaudio-2.dll", "portaudio_x64.dll"]
+          ["portaudio.dll", "libportaudio.dll", "libportaudio-2.dll", "portaudio_x64.dll"]
         else
           ["libportaudio.so"]
         end

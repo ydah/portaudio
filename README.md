@@ -19,7 +19,9 @@ It provides:
 
 - macOS: `brew install portaudio`
 - Ubuntu/Debian: `sudo apt-get install -y libportaudio2 portaudio19-dev`
-- Windows (Chocolatey): `choco install portaudio`
+- Windows (RubyInstaller2 UCRT): `ridk exec pacman -S mingw-w64-ucrt-x86_64-portaudio`
+- Windows (RubyInstaller2 MINGW): `ridk exec pacman -S mingw-w64-x86_64-portaudio`
+- Windows DLL lookup: make `libportaudio.dll`, `libportaudio-2.dll`, or `portaudio.dll` available on `PATH`, or set `PORTAUDIO_LIBRARY_PATH` to the DLL path
 
 ## Installation
 
