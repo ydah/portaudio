@@ -4,10 +4,14 @@ require "portaudio"
 
 frequency = 440.0
 phase = 0.0
+duration_ms = 2_000
 
 PortAudio.with_portaudio do
   output = PortAudio::Device.default_output
-  raise "No output device" unless output
+  unless output
+    warn "No default output device available"
+    next
+  end
 
   sample_rate = output.default_sample_rate
 
@@ -27,8 +31,11 @@ PortAudio.with_portaudio do
     :paContinue
   end
 
-  stream.start
-  PortAudio::C::Functions.Pa_Sleep(2_000)
-  stream.stop
-  stream.close
+  begin
+    stream.start
+    PortAudio::C::Functions.Pa_Sleep(duration_ms)
+  ensure
+    stream.stop if stream.active?
+    stream.close unless stream.closed?
+  end
 end

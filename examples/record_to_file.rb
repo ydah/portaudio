@@ -2,13 +2,19 @@
 
 require "portaudio"
 
+duration_seconds = 1.0
+output_path = "recording.raw.f32"
+
 PortAudio.with_portaudio do
   input = PortAudio::Device.default_input
-  raise "No input device" unless input
+  unless input
+    warn "No default input device available"
+    next
+  end
 
   sample_rate = input.default_sample_rate
   frames = 256
-  seconds = 1
+  remaining_frames = (sample_rate * duration_seconds).round
 
   stream = PortAudio::BlockingStream.new(
     input: { device: input.index, channels: 1, format: :float32 },
@@ -16,14 +22,21 @@ PortAudio.with_portaudio do
     frames_per_buffer: frames
   )
 
-  stream.start
-
   raw = +""
-  (sample_rate / frames * seconds).to_i.times { raw << stream.read(frames) }
 
-  stream.stop
-  stream.close
+  begin
+    stream.start
 
-  File.binwrite("recording.raw.f32", raw)
-  puts "Wrote recording.raw.f32 (#{raw.bytesize} bytes)"
+    while remaining_frames.positive?
+      frame_count = [remaining_frames, frames].min
+      raw << stream.read(frame_count)
+      remaining_frames -= frame_count
+    end
+  ensure
+    stream.stop if stream.active?
+    stream.close unless stream.closed?
+  end
+
+  File.binwrite(output_path, raw)
+  puts "Wrote #{output_path} (#{raw.bytesize} bytes)"
 end
