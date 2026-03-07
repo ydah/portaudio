@@ -14,6 +14,7 @@ PortAudio.with_portaudio do
   end
 
   sample_rate = output.default_sample_rate
+  remaining_frames = (sample_rate * (duration_ms / 1000.0)).round
 
   stream = PortAudio::Stream.new(
     output: { device: output.index, channels: 1, format: :float32 },
@@ -21,21 +22,25 @@ PortAudio.with_portaudio do
     frames_per_buffer: 256
   ) do |_in_ptr, out_ptr, frame_count, _time_info, _status, _user_data|
     samples = Array.new(frame_count) do
+      next 0.0 unless remaining_frames.positive?
+
       value = Math.sin(phase * 2.0 * Math::PI)
       phase += frequency / sample_rate
       phase -= 1.0 if phase >= 1.0
+      remaining_frames -= 1
       value
     end
 
     out_ptr.put_array_of_float(0, samples)
-    :paContinue
+    remaining_frames.zero? ? :paComplete : :paContinue
   end
 
   begin
     stream.start
-    PortAudio::C::Functions.Pa_Sleep(duration_ms)
+    sleep 0.1 while stream.active?
+    raise stream.callback_error if stream.callback_error
   ensure
-    stream.stop if stream.active?
+    stream.abort if stream.active?
     stream.close unless stream.closed?
   end
 end

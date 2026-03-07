@@ -240,21 +240,26 @@ Use `PortAudio::Stream` when PortAudio should pull audio from a callback.
 PortAudio.with_portaudio do
   output = PortAudio::Device.default_output
   raise "No default output device" unless output
+  remaining_frames = (output.default_sample_rate * 0.2).round
 
   stream = PortAudio::Stream.new(
     output: { device: output, channels: 1, format: :float32 },
     sample_rate: output.default_sample_rate,
     frames_per_buffer: 128
   ) do |_input_ptr, output_ptr, frame_count, _time_info, _status_flags, _user_data|
-    output_ptr.put_array_of_float(0, Array.new(frame_count, 0.0))
-    :continue
+    samples = Array.new(frame_count) do
+      remaining_frames -= 1 if remaining_frames.positive?
+      0.0
+    end
+
+    output_ptr.put_array_of_float(0, samples)
+    remaining_frames.zero? ? :complete : :continue
   end
 
   stream.on_finished { puts "stream finished" }
 
   stream.start
-  sleep 0.2
-  stream.stop
+  sleep 0.1 while stream.active?
   stream.close
 
   raise stream.callback_error if stream.callback_error
@@ -277,10 +282,16 @@ Use `PortAudio::Stream.open` to start a stream inside a block and always close i
 PortAudio.with_portaudio do
   output = PortAudio::Device.default_output
   raise "No default output device" unless output
+  remaining_frames = (output.default_sample_rate * 0.2).round
 
   callback = proc do |_input_ptr, output_ptr, frame_count, *_rest|
-    output_ptr.put_array_of_float(0, Array.new(frame_count, 0.0))
-    :continue
+    samples = Array.new(frame_count) do
+      remaining_frames -= 1 if remaining_frames.positive?
+      0.0
+    end
+
+    output_ptr.put_array_of_float(0, samples)
+    remaining_frames.zero? ? :complete : :continue
   end
 
   PortAudio::Stream.open(
@@ -290,8 +301,7 @@ PortAudio.with_portaudio do
     callback: callback
   ) do |stream|
     stream.start
-    sleep 0.2
-    stream.stop
+    sleep 0.1 while stream.active?
   end
 end
 ```
