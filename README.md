@@ -5,6 +5,7 @@
 It provides:
 
 - Low-level C API mapping under `PortAudio::C`
+- Low-level host API extension mappings under `PortAudio::C::HostAPI`
 - High-level Ruby wrappers for devices, host APIs, callback streams, and blocking streams
 - Error mapping from PortAudio error codes to Ruby exceptions
 
@@ -114,6 +115,23 @@ All negative `PaError` codes are mapped to exceptions:
 - `PortAudio::StreamError` subclasses
 
 Use `PortAudio.check_error!(code)` if you call low-level APIs directly.
+
+## Host API extensions
+
+Platform-specific low-level extension modules are available under `PortAudio::C::HostAPI`:
+
+- `ALSA`
+- `ASIO`
+- `CoreAudio`
+- `DirectSound`
+- `JACK`
+- `PulseAudio`
+- `WASAPI`
+- `WDMKS`
+- `WaveFormat`
+- `WMME`
+
+If the loaded PortAudio library does not provide a specific extension entry point, calling it raises `PortAudio::UnsupportedFunctionError`.
 
 ## Development
 
