@@ -39,12 +39,6 @@ jobs:
       - name: Install PortAudio (macOS)
         if: runner.os == 'macOS'
         run: brew install portaudio
-      - name: Set up MSYS2 (Windows)
-        if: runner.os == 'Windows'
-        id: msys2
-        uses: msys2/setup-msys2@v2
-        with:
-          update: true
       - name: Install PortAudio (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -61,9 +55,10 @@ jobs:
             throw "Unsupported Ruby platform for Windows PortAudio install: $rubyPlatform"
           }
 
-          msys2 -c "pacman --noconfirm -S --needed $package"
+          pacman --noconfirm -S --needed $package
 
-          $msysRoot = "${{ steps.msys2.outputs.msys2-location }}"
+          $pacmanDir = Split-Path (Get-Command pacman).Source -Parent
+          $msysRoot = (Resolve-Path (Join-Path $pacmanDir "..\\..")).Path
           (Join-Path $msysRoot $binDir) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Run test suite
         run: bundle exec rspec
