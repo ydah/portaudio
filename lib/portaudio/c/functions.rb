@@ -20,13 +20,14 @@ module PortAudio
         :void
       )
 
+      # Let the audio thread enter Ruby while PortAudio waits for callbacks.
       SIGNATURES = [
         { c_name: :Pa_GetVersion, args: [], returns: :int },
         { c_name: :Pa_GetVersionText, args: [], returns: :string },
         { c_name: :Pa_GetVersionInfo, args: [], returns: :pointer },
 
         { c_name: :Pa_Initialize, args: [], returns: :int },
-        { c_name: :Pa_Terminate, args: [], returns: :int },
+        { c_name: :Pa_Terminate, args: [], returns: :int, options: { blocking: true } },
 
         { c_name: :Pa_GetHostApiCount, args: [], returns: :int },
         { c_name: :Pa_GetDefaultHostApi, args: [], returns: :int },
@@ -53,15 +54,15 @@ module PortAudio
           args: %i[pointer int int ulong double ulong pa_stream_callback pointer],
           returns: :int
         },
-        { c_name: :Pa_CloseStream, args: [:pointer], returns: :int },
+        { c_name: :Pa_CloseStream, args: [:pointer], returns: :int, options: { blocking: true } },
         {
           c_name: :Pa_SetStreamFinishedCallback,
           args: %i[pointer pa_stream_finished_callback],
           returns: :int
         },
-        { c_name: :Pa_StartStream, args: [:pointer], returns: :int },
-        { c_name: :Pa_StopStream, args: [:pointer], returns: :int },
-        { c_name: :Pa_AbortStream, args: [:pointer], returns: :int },
+        { c_name: :Pa_StartStream, args: [:pointer], returns: :int, options: { blocking: true } },
+        { c_name: :Pa_StopStream, args: [:pointer], returns: :int, options: { blocking: true } },
+        { c_name: :Pa_AbortStream, args: [:pointer], returns: :int, options: { blocking: true } },
         { c_name: :Pa_IsStreamStopped, args: [:pointer], returns: :int },
         { c_name: :Pa_IsStreamActive, args: [:pointer], returns: :int },
         { c_name: :Pa_GetStreamInfo, args: [:pointer], returns: :pointer },
@@ -84,7 +85,7 @@ module PortAudio
         { c_name: :Pa_GetStreamWriteAvailable, args: [:pointer], returns: :long },
 
         { c_name: :Pa_GetSampleSize, args: [:ulong], returns: :int },
-        { c_name: :Pa_Sleep, args: [:long], returns: :void }
+        { c_name: :Pa_Sleep, args: [:long], returns: :void, options: { blocking: true } }
       ].freeze
 
       define_lazy_functions(SIGNATURES)
