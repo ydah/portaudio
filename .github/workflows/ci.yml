@@ -8,6 +8,7 @@ on:
   pull_request:
 jobs:
   test:
+    timeout-minutes: 15
     env:
       PORTAUDIO_RUN_INTEGRATION: "1"
     strategy:
