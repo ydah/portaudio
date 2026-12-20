@@ -37,7 +37,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libportaudio2 portaudio19-dev
+          sudo apt-get install -y libportaudio2 portaudio19-dev pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci_audio
+          pactl set-default-sink ci_audio
+          pactl set-default-source ci_audio.monitor
       - name: Install PortAudio (macOS)
         if: runner.os == 'macOS'
         run: brew install portaudio
