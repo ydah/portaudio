@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" stroke-linecap="round" stroke-linejoin="round">
+  <title>portaudio — Docking audio jack</title>
+  <path fill="#176B92" d="M7 31H30L54 10V90L30 69H7Z"/>
+  <path stroke="#7CD0E6" stroke-width="4" fill="none" d="M17 40V60M26 40V60"/>
+  <rect fill="#F19E32" x="62" y="20" width="12" height="28" rx="3"/>
+  <rect fill="#F19E32" x="81" y="20" width="12" height="28" rx="3"/>
+  <path fill="#19AF98" d="M59 40H96V51Q96 68 82 69V87H72V69Q59 66 59 51Z"/>
+</svg>

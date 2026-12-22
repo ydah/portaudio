@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | portaudio</title>
+  <meta name="description" content="A Ruby FFI binding for PortAudio v19.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">portaudio</a>
+    <a href="https://github.com/ydah/portaudio">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#public-api-overview">Public API overview</a>
+<a href="#requirements">Requirements</a>
+<a href="#install-portaudio">Install PortAudio</a>
+<a href="#configuration">Configuration</a>
+<a href="#lifecycle">Lifecycle</a>
+<a href="#device-and-host-api-discovery">Device and host API discovery</a>
+<a href="#stream-parameter-hashes">Stream parameter hashes</a>
+<a href="#blocking-streams">Blocking streams</a>
+<a href="#callback-streams">Callback streams</a>
+<a href="#buffer-helper">Buffer helper</a>
+<a href="#errors">Errors</a>
+<a href="#low-level-bindings">Low-level bindings</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/portaudio#readme">portaudio README on main</a>. Check the <a href="https://rubygems.org/gems/portaudio">published version</a> for release availability.</p>
+<h2 id="public-api-overview">Public API overview</h2>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PortAudio</code></td>
+<td>Lifecycle helpers such as <code>init</code>, <code>terminate</code>, <code>with_portaudio</code>, and <code>check_error!</code></td>
+</tr>
+<tr>
+<td><code>PortAudio::Device</code></td>
+<td>Enumerate devices, inspect defaults, and search by name</td>
+</tr>
+<tr>
+<td><code>PortAudio::HostAPI</code></td>
+<td>Enumerate host APIs and access their devices</td>
+</tr>
+<tr>
+<td><code>PortAudio::BlockingStream</code></td>
+<td>Blocking <code>read</code> / <code>write</code> streams</td>
+</tr>
+<tr>
+<td><code>PortAudio::Stream</code></td>
+<td>Callback-based streams</td>
+</tr>
+<tr>
+<td><code>PortAudio::Buffer</code></td>
+<td>Convert between raw PortAudio bytes and Ruby float arrays</td>
+</tr>
+<tr>
+<td><code>PortAudio::C</code></td>
+<td>Low-level functions, constants, enums, and structs</td>
+</tr>
+<tr>
+<td><code>PortAudio::C::HostAPI</code></td>
+<td>Low-level host API extension bindings</td>
+</tr>
+</tbody>
+</table>
+<p><code>Portaudio</code> remains available as a compatibility alias for <code>PortAudio</code>.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Ruby <code>&gt;= 3.1</code></li>
+<li><code>ffi &gt;= 1.15</code></li>
+<li>A PortAudio shared library installed on the system</li>
+</ul>
+<h2 id="install-portaudio">Install PortAudio</h2>
+<p>Install the runtime and development files first:</p>
+<ul>
+<li>macOS: <code>brew install portaudio</code></li>
+<li>Ubuntu/Debian: <code>sudo apt-get install -y libportaudio2 portaudio19-dev</code></li>
+<li>Windows (RubyInstaller2 UCRT): <code>ridk exec pacman -S mingw-w64-ucrt-x86_64-portaudio</code></li>
+<li>Windows (RubyInstaller2 MINGW): <code>ridk exec pacman -S mingw-w64-x86_64-portaudio</code></li>
+</ul>
+<p>On Windows, make one of these DLLs available on <code>PATH</code>:</p>
+<ul>
+<li><code>portaudio.dll</code></li>
+<li><code>libportaudio.dll</code></li>
+<li><code>libportaudio-2.dll</code></li>
+<li><code>portaudio_x64.dll</code></li>
+</ul>
+<p>You can also point the gem at a specific library file with <code>PORTAUDIO_LIBRARY_PATH</code> or <code>PortAudio::Configuration.library_path</code>.</p>
+<h2 id="configuration">Configuration</h2>
+<p>The shared library is loaded lazily on first use. If loading fails, the gem raises <code>PortAudio::LibraryNotLoadedError</code>.</p>
+<h3>Override the library path</h3>
+<p>Use an environment variable:</p>
+<pre><code class="language-bash">export PORTAUDIO_LIBRARY_PATH=/custom/path/libportaudio.so
+</code></pre>
+<p>or configure it in Ruby:</p>
+<pre><code class="language-ruby">PortAudio::Configuration.library_path = &quot;/custom/path/libportaudio.so&quot;
+</code></pre>
+<p>Set the path before the first PortAudio call when possible.</p>
+<h3>Warning handling for blocking streams</h3>
+<p><code>PortAudio::BlockingStream#read</code> and <code>#write</code> treat overflow/underflow warning codes specially.</p>
+<ul>
+<li><code>PortAudio::Configuration.strict_warnings = false</code> is the default</li>
+<li>When strict mode is off, warning codes are stored in <code>stream.last_warning</code></li>
+<li>When strict mode is on, warning codes raise normal Ruby exceptions such as <code>PortAudio::InputOverflowError</code></li>
+</ul>
+<p>You can set this globally:</p>
+<pre><code class="language-ruby">PortAudio::Configuration.strict_warnings = true
+</code></pre>
+<p>or per call:</p>
+<pre><code class="language-ruby">chunk = stream.read(256, strict: false)
+</code></pre>
+<h2 id="lifecycle">Lifecycle</h2>
+<p>Use <code>PortAudio.with_portaudio</code> for normal code. It initializes PortAudio, yields to your block, and terminates it in <code>ensure</code>.</p>
+<pre><code class="language-ruby">PortAudio.with_portaudio do
+  puts PortAudio.initialized? # =&gt; true
+end
+</code></pre>
+<p><code>PortAudio.init</code> / <code>PortAudio.terminate</code> are reference-counted, so nested usage is safe.</p>
+<h2 id="device-and-host-api-discovery">Device and host API discovery</h2>
+<pre><code class="language-ruby">PortAudio.with_portaudio do
+  puts &quot;Host APIs:&quot;
+  PortAudio::HostAPI.all.each do |host_api|
+    puts &quot;#{host_api.index}: #{host_api.name} (#{host_api.type_symbol})&quot;
+  end
+
+  puts
+  puts &quot;Devices:&quot;
+  PortAudio::Device.all.each do |device|
+    puts [
+      &quot;#{device.index}: #{device.name}&quot;,
+      &quot;host_api=#{device.host_api.name}&quot;,
+      &quot;in=#{device.max_input_channels}&quot;,
+      &quot;out=#{device.max_output_channels}&quot;,
+      &quot;rate=#{device.default_sample_rate}&quot;
+    ].join(&quot; &quot;)
+  end
+
+  default_input = PortAudio::Device.default_input
+  default_output = PortAudio::Device.default_output
+
+  p default_input
+  p default_output
+end
+</code></pre>
+<p>Useful helpers:</p>
+<ul>
+<li><code>PortAudio::Device.count</code></li>
+<li><code>PortAudio::Device.find_by_name(&quot;built-in&quot;)</code></li>
+<li><code>PortAudio::HostAPI.default</code></li>
+<li><code>PortAudio::HostAPI.find_by_type(:paCoreAudio)</code> or another PortAudio host API type symbol</li>
+</ul>
+<h2 id="stream-parameter-hashes">Stream parameter hashes</h2>
+<p>Both <code>PortAudio::BlockingStream</code> and <code>PortAudio::Stream</code> accept <code>input:</code> and <code>output:</code> hashes with the same shape:</p>
+<pre><code class="language-ruby">{
+  device: device_or_index,
+  channels: 2,
+  format: :float32,
+  latency: 0.0,
+  host_api_stream_info: pointer_or_struct
+}
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li><code>device</code> accepts either a <code>PortAudio::Device</code> object or a device index</li>
+<li><code>channels</code> defaults to <code>1</code></li>
+<li><code>format</code> defaults to <code>:float32</code></li>
+<li><code>latency</code> defaults to <code>0.0</code></li>
+<li><code>host_api_stream_info</code> must be <code>FFI::Pointer</code>-compatible</li>
+</ul>
+<p>Supported sample format symbols:</p>
+<ul>
+<li><code>:float32</code></li>
+<li><code>:int32</code></li>
+<li><code>:int24</code></li>
+<li><code>:int16</code></li>
+<li><code>:int8</code></li>
+<li><code>:uint8</code></li>
+</ul>
+<h2 id="blocking-streams">Blocking streams</h2>
+<p>Use <code>PortAudio::BlockingStream</code> for explicit reads and writes.</p>
+<h3>Write audio to the default output device</h3>
+<pre><code class="language-ruby">PortAudio.with_portaudio do
+  output = PortAudio::Device.default_output
+  raise &quot;No default output device&quot; unless output
+
+  stream = PortAudio::BlockingStream.new(
+    output: { device: output, channels: 1, format: :float32 },
+    sample_rate: output.default_sample_rate,
+    frames_per_buffer: 256
+  )
+
+  samples = Array.new(256, 0.0)
+
+  stream.start
+  100.times { stream.write(samples) }
+  stream.stop
+  stream.close
+end
+</code></pre>
+<p><code>write</code> accepts either:</p>
+<ul>
+<li>A packed binary <code>String</code></li>
+<li>An <code>Array</code> of sample values, which is converted according to the configured output format</li>
+</ul>
+<h3>Read input and decode it with <code>PortAudio::Buffer</code></h3>
+<pre><code class="language-ruby">PortAudio.with_portaudio do
+  input = PortAudio::Device.default_input
+  raise &quot;No default input device&quot; unless input
+
+  stream = PortAudio::BlockingStream.new(
+    input: { device: input, channels: 1, format: :float32 },
+    sample_rate: input.default_sample_rate,
+    frames_per_buffer: 128
+  )
+
+  stream.start
+  raw = stream.read(128)
+  stream.stop
+  stream.close
+
+  buffer = PortAudio::Buffer.new(frames: 128, channels: 1, format: :float32)
+  buffer.pointer.put_bytes(0, raw)
+
+  p buffer.to_float_array.first(8)
+end
+</code></pre>
+<p><code>read</code> returns raw bytes. <code>PortAudio::Buffer</code> is the convenience wrapper for converting those bytes into floats.</p>
+<h2 id="callback-streams">Callback streams</h2>
+<p>Use <code>PortAudio::Stream</code> when PortAudio should pull audio from a callback.</p>
+<pre><code class="language-ruby">PortAudio.with_portaudio do
+  output = PortAudio::Device.default_output
+  raise &quot;No default output device&quot; unless output
+  remaining_frames = (output.default_sample_rate * 0.2).round
+
+  stream = PortAudio::Stream.new(
+    output: { device: output, channels: 1, format: :float32 },
+    sample_rate: output.default_sample_rate,
+    frames_per_buffer: 128
+  ) do |_input_ptr, output_ptr, frame_count, _time_info, _status_flags, _user_data|
+    samples = Array.new(frame_count) do
+      remaining_frames -= 1 if remaining_frames.positive?
+      0.0
+    end
+
+    output_ptr.put_array_of_float(0, samples)
+    remaining_frames.zero? ? :complete : :continue
+  end
+
+  stream.on_finished { puts &quot;stream finished&quot; }
+
+  stream.start
+  sleep 0.1 while stream.active?
+  stream.close
+
+  raise stream.callback_error if stream.callback_error
+end
+</code></pre>
+<p>Callback return values can be either PortAudio symbols or the normalized Ruby aliases:</p>
+<ul>
+<li><code>:paContinue</code> or <code>:continue</code></li>
+<li><code>:paComplete</code> or <code>:complete</code></li>
+<li><code>:paAbort</code> or <code>:abort</code></li>
+</ul>
+<p>If the callback raises, the stream aborts and the exception is stored in <code>stream.callback_error</code>.</p>
+<h3><code>Stream.open</code> convenience helper</h3>
+<p>Use <code>PortAudio::Stream.open</code> to start a stream inside a block and always close it afterward:</p>
+<pre><code class="language-ruby">PortAudio.with_portaudio do
+  output = PortAudio::Device.default_output
+  raise &quot;No default output device&quot; unless output
+  remaining_frames = (output.default_sample_rate * 0.2).round
+
+  callback = proc do |_input_ptr, output_ptr, frame_count, *_rest|
+    samples = Array.new(frame_count) do
+      remaining_frames -= 1 if remaining_frames.positive?
+      0.0
+    end
+
+    output_ptr.put_array_of_float(0, samples)
+    remaining_frames.zero? ? :complete : :continue
+  end
+
+  PortAudio::Stream.open(
+    output: { device: output, channels: 1, format: :float32 },
+    sample_rate: output.default_sample_rate,
+    frames_per_buffer: 128,
+    callback: callback
+  ) do |stream|
+    stream.start
+    sleep 0.1 while stream.active?
+  end
+end
+</code></pre>
+<h2 id="buffer-helper">Buffer helper</h2>
+<p><code>PortAudio::Buffer</code> allocates a PortAudio-sized memory region and exposes a few convenience methods:</p>
+<ul>
+<li><code>pointer</code></li>
+<li><code>bytesize</code></li>
+<li><code>write_floats</code></li>
+<li><code>to_float_array</code></li>
+<li><code>clear</code></li>
+</ul>
+<p><code>to_float_array</code> and <code>write_floats</code> currently support <code>:float32</code>, <code>:int16</code>, and <code>:int32</code>.</p>
+<h2 id="errors">Errors</h2>
+<p>All negative <code>PaError</code> codes are mapped to Ruby exceptions through <code>PortAudio.check_error!</code>.</p>
+<p>Common examples:</p>
+<ul>
+<li><code>PortAudio::InvalidDeviceError</code></li>
+<li><code>PortAudio::FormatNotSupportedError</code></li>
+<li><code>PortAudio::DeviceUnavailableError</code></li>
+<li><code>PortAudio::InputOverflowError</code></li>
+<li><code>PortAudio::OutputUnderflowError</code></li>
+<li><code>PortAudio::HostApiError</code></li>
+</ul>
+<p><code>PortAudio::HostApiError</code> also exposes:</p>
+<ul>
+<li><code>code</code></li>
+<li><code>host_error_info</code></li>
+</ul>
+<p>If you call low-level functions directly, use <code>PortAudio.check_error!(code)</code> on the return value.</p>
+<h2 id="low-level-bindings">Low-level bindings</h2>
+<p>The gem exposes low-level PortAudio bindings under:</p>
+<ul>
+<li><code>PortAudio::C::Functions</code></li>
+<li><code>PortAudio::C::Constants</code></li>
+<li><code>PortAudio::C::Enums</code></li>
+<li><code>PortAudio::C::Structs</code></li>
+</ul>
+<p>Platform-specific host API extension bindings are available under <code>PortAudio::C::HostAPI</code>:</p>
+<ul>
+<li><code>ALSA</code></li>
+<li><code>ASIO</code></li>
+<li><code>CoreAudio</code></li>
+<li><code>DirectSound</code></li>
+<li><code>JACK</code></li>
+<li><code>PulseAudio</code></li>
+<li><code>WASAPI</code></li>
+<li><code>WDMKS</code></li>
+<li><code>WaveFormat</code></li>
+<li><code>WMME</code></li>
+</ul>
+<p>If the loaded PortAudio library does not export a specific extension symbol, calling that Ruby method raises <code>PortAudio::UnsupportedFunctionError</code>.</p>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/portaudio">RubyGems</a>
+  <a href="https://github.com/ydah/portaudio#readme">README</a>
+  <a href="https://github.com/ydah/portaudio/issues">Issues</a>
+</footer>
+</body>
+</html>

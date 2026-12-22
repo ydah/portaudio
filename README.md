@@ -1,4 +1,17 @@
-# portaudio
+<h1 align="center">
+  <a href="https://ydah.github.io/portaudio/"><img src="docs/gem.svg" width="80" alt=""></a><br>
+  portaudio
+</h1>
+
+<p align="center">
+  <a href="https://rubygems.org/gems/portaudio"><img src="https://img.shields.io/gem/v/portaudio?style=flat-square&amp;label=gem&amp;color=319e8c&amp;logo=rubygems&amp;logoColor=white" alt="RubyGems version"></a>
+  <a href="portaudio.gemspec"><img src="https://img.shields.io/badge/Ruby-3.1%2B-cc342d?style=flat-square&amp;logo=ruby&amp;logoColor=white" alt="Ruby &gt;= 3.1"></a>
+  <a href="https://github.com/ydah/portaudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ydah/portaudio/ci.yml?style=flat-square&amp;branch=main&amp;label=CI" alt="CI status"></a>
+</p>
+
+<p align="center">
+  <a href="https://ydah.github.io/portaudio/">Website</a> · <a href="https://ydah.github.io/portaudio/reference/">Reference Guide</a> · <a href="#configuration">Configuration</a>
+</p>
 
 `portaudio` is a Ruby FFI binding for PortAudio V19.
 
